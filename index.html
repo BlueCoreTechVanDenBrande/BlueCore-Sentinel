@@ -1,0 +1,773 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>BlueCore Sentinel | Global Threat Visualization</title>
+<link rel="icon" type="image/png" href="assets/sentinel-logo.png">
+<link rel="stylesheet" href="css/sentinel.css">
+<script defer src="assets/vendor/globe.gl.min.js"></script>
+<script defer src="assets/vendor/topojson-client.min.js"></script>
+<script defer src="js/filters.js"></script>
+<script defer src="js/history.js"></script>
+<script defer src="js/demo.js"></script>
+<script defer src="js/monitor.js"></script>
+<script defer src="js/radar.js"></script>
+<script defer src="js/soc-display.js"></script>
+<script defer src="js/visual-effects.js"></script>
+<script defer src="js/display-settings.js"></script>
+<script defer src="js/soc-source-health.js"></script>
+<script defer src="js/intel-export.js"></script>
+<script defer src="js/manual-refresh.js"></script>
+<script defer src="js/country-rankings.js"></script>
+<script defer src="js/live-events.js"></script>
+<script defer src="js/app.js"></script>
+<script defer src="js/kev-status.js"></script>
+<script defer src="js/kev.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><img class="brand-mark" src="assets/sentinel-logo.png" width="44" height="44" alt="" aria-hidden="true"><div><strong>BLUECORE<span> SENTINEL</span></strong><small>GLOBAL THREAT VISUALIZATION</small></div></div>
+  <div class="header-right"><span class="mode"><i></i> <span id="header-mode">DEMONSTRATION</span></span><time id="clock">--:--:-- UTC</time><button id="fullscreen" type="button" aria-pressed="false">⛶ <span>Fullscreen</span></button></div>
+</header>
+<main>
+
+  <section class="metrics" aria-label="Dashboard status">
+    <article><p>Data mode</p><strong id="data-mode" class="amber">DEMO</strong><small id="data-mode-detail">Fictional activity</small></article>
+    <article><p id="radar-metric-name">Verified live events</p><strong id="radar-region-count">0</strong><small id="radar-metric-detail">No live attack telemetry</small></article>
+    <article><p>Mapped regions</p><strong id="region-count">—</strong><small>Country geometries</small></article>
+    <article><p>Rendering engine</p><strong id="engine">STARTING</strong><small id="quality-label">Eco quality</small></article>
+  </section>
+  <section class="workspace">
+    <section class="panel globe-panel" aria-labelledby="globe-title">
+      <div class="panel-head"><div><h2 id="globe-title">Global threat visualization</h2><p><span class="dot"></span> Natural Earth geography</p></div>
+        <div class="map-actions">
+            <button id="focus-map" type="button" aria-pressed="false">
+                Focus map
+            </button>
+            <button id="soc-mode" type="button" aria-pressed="false">SOC display</button>
+            <button id="reset" type="button">Reset view</button>
+        </div>
+        </div>
+
+<div id="soc-toolbar" hidden>
+
+    <button id="soc-controls"
+            type="button"
+            aria-expanded="false"
+            aria-controls="soc-sidebar">
+        Show controls
+    </button>
+
+    <button id="soc-pause"
+            type="button"
+            aria-pressed="false">
+        Pause rendering
+    </button>
+
+    <button id="soc-fit"
+            type="button">
+        Fit globe
+    </button>
+
+    <label class="switch-row" for="soc-adaptive">
+
+        <span>Adaptive overlay</span>
+
+        <input id="soc-adaptive"
+               type="checkbox">
+
+    </label>
+
+    <span id="soc-status" class="subtle">
+        Adaptive overlay off
+    </span>
+
+</div>
+
+<div class="globe-stage" id="stage">
+
+    <aside id="live-country-rankings"
+           title="Top countries in the last five minutes of unfiltered sampled observations">
+
+        <div id="country-rank-status">
+            Awaiting live observations
+        </div>
+
+        <section class="country-rank-card">
+
+            <h3>TOP ATTACKERS</h3>
+
+            <div class="country-rank-description">
+                Observed source countries · OffSeq
+            </div>
+
+            <div id="top-source-countries"></div>
+
+        </section>
+
+        <section class="country-rank-card target-rank">
+
+            <h3>TOP ATTACKED</h3>
+
+            <div class="country-rank-description">
+                Observed destination countries · OffSeq
+            </div>
+
+            <div id="top-target-countries"></div>
+
+        </section>
+
+    </aside>
+        <aside id="soc-source-health"
+               aria-label="Intelligence source health">
+
+            <div class="soc-health-heading">
+                <span class="soc-health-heading-dot"></span>
+                SOURCE HEALTH
+            </div>
+
+            <div class="soc-health-row"
+                 id="soc-health-radar"
+                 data-state="unknown">
+
+                <div class="soc-health-name">
+                    Cloudflare Radar
+                </div>
+
+                <div class="soc-health-state">
+                    Awaiting snapshot
+                </div>
+
+                <div class="soc-health-time">
+                    Retrieval unavailable
+                </div>
+
+            </div>
+
+            <div class="soc-health-row"
+                 id="soc-health-kev"
+                 data-state="unknown">
+
+                <div class="soc-health-name">
+                    CISA KEV
+                </div>
+
+                <div class="soc-health-state">
+                    Awaiting snapshot
+                </div>
+
+                <div class="soc-health-time">
+                    Retrieval unavailable
+                </div>
+
+            </div>
+
+            <div class="soc-health-note">
+                Snapshot age, not live incident status.
+            </div>
+
+        </aside>
+
+        <div id="globe" aria-label="Interactive 3D Earth. Use drag to rotate and scroll to zoom."></div>
+        <div class="grid-overlay" aria-hidden="true"></div>
+        <canvas id="visual-canvas" aria-hidden="true" hidden></canvas>
+        <div id="loading" role="status" class="globe-message">Loading 3D Earth…</div>
+        <div class="hud top-left"><span>GLOBAL / WGS84</span><span id="activity-label" class="amber">FICTIONAL ACTIVITY</span><span id="radar-hud"></span><span id="radar-change-hud"></span><span id="demo-status"></span><span id="render-state">Rendering starting</span><span id="frame-cadence">Browser cadence: —</span>
+<div id="world-activity-hud">
+
+    <span class="world-activity-heading">
+        WORLDWIDE ACTIVITY
+    </span>
+
+    <span class="world-activity-scale">
+        % OF EACH 24H PEAK
+    </span>
+
+    <span id="hud-activity-layer7"
+          data-state="unknown">
+        L7 HTTP · Awaiting data
+    </span>
+
+    <span id="hud-activity-layer3"
+          data-state="unknown">
+        L3/4 network · Awaiting data
+    </span>
+
+</div>
+</div>
+        <div class="hud bottom-left"><span>DRAG TO ROTATE</span><span>SCROLL / PINCH TO ZOOM</span></div>
+        <div class="zoom-controls"><button id="zoom-in" type="button" aria-label="Zoom in">+</button><button id="zoom-out" type="button" aria-label="Zoom out">−</button></div>
+        <span class="reticle" aria-hidden="true">+</span>
+      </div>
+      <div class="stage-footer"><span><i class="legend cyan"></i> Country boundary</span><span id="demo-legend"><i class="legend amber-dot"></i> Fictional paths</span><span id="radar-legend">Gray: unreported · Dark cyan: below 1% · Bright cyan: 1–&lt;5% · Amber: 5–&lt;10% · Pink: 10%+</span><span id="visual-legend" hidden></span><span id="coordinates">LAT — · LON —</span></div>
+<section id="live-event-ticker" hidden>
+    <div class="live-event-heading">
+        <span id="live-event-status"
+          data-state="disconnected">Disconnected</span>
+        <span>
+            <a href="https://mirage.offseq.com/data"
+               target="_blank"
+               rel="noopener noreferrer">
+                OffSeq Cybersecurity · CC BY 4.0
+            </a>
+            ·
+            <a href="https://www.ttpsec.com/labs"
+               target="_blank"
+               rel="noopener noreferrer">
+                TTPSEC Labs
+            </a>
+        </span>
+    </div>
+    <div id="live-event-list"></div>
+    <div id="live-event-detail">
+        Select an event or globe marker.
+    </div>
+    <div class="live-event-legend">
+        <button type="button" class="live-category-toggle" data-live-color="#ffb45d" aria-pressed="true" style="color:#ffb45d">● Authentication</button>
+        <button type="button" class="live-category-toggle" data-live-color="#ff537d" aria-pressed="true" style="color:#ff537d">● Exploit / payload</button>
+        <button type="button" class="live-category-toggle" data-live-color="#49dafc" aria-pressed="true" style="color:#49dafc">● Scan / probe</button>
+        <button type="button" class="live-category-toggle" data-live-color="#57e0a0" aria-pressed="true" style="color:#57e0a0">● Web activity</button>
+        <button type="button" class="live-category-toggle" data-live-color="#ffdf76" aria-pressed="true" style="color:#ffdf76">● Remote desktop</button>
+        <button type="button" class="live-category-toggle" data-live-color="#648dff" aria-pressed="true" style="color:#648dff">● Database</button>
+        <button type="button" class="live-category-toggle" data-live-color="#fa79dd" aria-pressed="true" style="color:#fa79dd">● File sharing</button>
+        <button type="button" class="live-category-toggle" data-live-color="#c1e765" aria-pressed="true" style="color:#c1e765">● VoIP</button>
+        <button type="button" class="live-category-toggle" data-live-color="#b692ff" aria-pressed="true" style="color:#b692ff">● Other observation</button>
+        <span>Fresh: 0–30s · Dimmed: retained up to 15m · Country-level endpoints, not exact locations.</span>
+    </div>
+</section>
+<section id="intel-ticker"
+         class="intel-ticker"
+         aria-label="Intelligence source ticker">
+
+    <div class="ticker-header">
+
+        <span class="ticker-heading">
+            <i class="ticker-status-dot"></i>
+            SOURCE SNAPSHOTS
+        </span>
+
+        <span id="ticker-count"
+              class="ticker-counter">
+            1 / 4
+        </span>
+
+    </div>
+
+    <div class="ticker-content">
+
+        <div id="ticker-message"
+             class="ticker-message">
+
+            <div id="ticker-source"
+                 class="ticker-source">
+                INTELLIGENCE
+            </div>
+
+            <div id="ticker-headline"
+                 class="ticker-headline">
+                Awaiting source summaries
+            </div>
+
+            <div id="ticker-detail"
+                 class="ticker-detail">
+                Radar and CISA intelligence snapshots
+            </div>
+
+        </div>
+
+        <div class="ticker-controls">
+
+            <button id="ticker-prev"
+                    type="button"
+                    aria-label="Previous intelligence summary">
+                ‹
+            </button>
+
+            <button id="ticker-pause"
+                    type="button"
+                    aria-pressed="false">
+                Pause
+            </button>
+
+            <button id="ticker-next"
+                    type="button"
+                    aria-label="Next intelligence summary">
+                ›
+            </button>
+
+        </div>
+
+    </div>
+
+</section>
+
+    </section>
+    <aside class="side" id="soc-sidebar">
+      <section class="panel controls"><div class="panel-head"><h2>Globe controls</h2><span class="subtle">DISPLAY</span></div>
+        <div class="control-body">
+          <label for="map-mode">Globe data mode</label>
+<select id="map-mode">
+<option value="radar" selected>Real intelligence</option>
+
+</select>
+<label class="switch-row" for="rotate"><span>Automatic rotation</span><input type="checkbox" id="rotate" checked></label>
+        <div id="radar-motion-controls" hidden>
+
+            <label class="switch-row" for="radar-motion">
+                <span>Highlight changed country shares</span>
+                <input type="checkbox" id="radar-motion" checked>
+            </label>
+
+            <label for="radar-motion-intensity">
+                Animation intensity
+            </label>
+
+            <select id="radar-motion-intensity">
+                <option value="subtle">Subtle</option>
+                <option value="standard" selected>Standard</option>
+                <option value="vivid">Vivid</option>
+            </select>
+
+            <p id="radar-motion-help" class="subtle">
+                Brief highlight when comparable reported shares change.
+            </p>
+
+        </div>
+
+
+<div id="visual-controls">
+
+    <label class="switch-row" for="visual-sweep">
+        <span>Radar sweep</span>
+        <input id="visual-sweep" type="checkbox" checked>
+    </label>
+
+    <label class="switch-row" for="visual-dots" hidden>
+        <span>Aggregate grid markers</span>
+        <input id="visual-dots" type="checkbox" checked>
+    </label>
+
+    <label class="switch-row" for="visual-rings" hidden>
+        <span>Aggregate pulse rings</span>
+        <input id="visual-rings" type="checkbox" checked>
+    </label>
+
+    <label for="visual-intensity">
+        Visual effects intensity
+    </label>
+
+    <select id="visual-intensity">
+        <option value="subtle" selected>Subtle</option>
+        <option value="standard">Standard</option>
+        <option value="vivid">Vivid</option>
+    </select>
+
+    <p class="subtle" id="visual-note">
+        Decorative effects only.
+    </p>
+
+</div>
+
+<label class="switch-row" for="grid"><span>Latitude / longitude grid</span><input type="checkbox" id="grid" checked></label>
+          <label class="switch-row" for="demo-paths"><span>Fictional trajectories</span><input type="checkbox" id="demo-paths" checked></label>
+
+        <label for="filter-category">Fictional event category</label>
+        <select id="filter-category">
+            <option value="all">All categories</option>
+            <option value="#ffad5c">Traffic anomaly</option>
+            <option value="#ff587d">Policy alert</option>
+            <option value="#47d9fb">Network activity</option>
+        </select>
+
+        <label for="filter-destination">Fictional destination quadrant</label>
+        <select id="filter-destination">
+            <option value="all">All quadrants</option>
+            <option value="NW">Northwest</option>
+            <option value="NE">Northeast</option>
+            <option value="SW">Southwest</option>
+            <option value="SE">Southeast</option>
+        </select>
+
+        <button id="filter-reset" type="button">
+            Reset event filters
+        </button>
+
+        <label for="quality">Render quality</label>
+        <select id="quality"><option value="eco">Eco</option><option value="balanced">Balanced</option><option value="high">High</option></select>
+          <p id="quality-help" class="subtle">Reduced pixel density for integrated graphics.</p>
+          <button id="pause" type="button" aria-pressed="false">Pause rendering</button>
+          <button id="display-settings-reset"
+                  type="button" disabled>
+              Reset display settings
+          </button>
+          <span id="display-settings-status"
+                class="subtle"
+                role="status"></span>
+
+        </div>
+      </section>
+      <section class="panel"><div class="panel-head"><h2>Region inspector</h2></div><div class="control-body"><strong id="country-name">No region selected</strong><p id="country-info" class="subtle">Select a country on the globe to inspect its geography.</p><p class="note">Coordinates are geographic reference points, not verified attacker locations.</p></div></section>
+      <section class="panel"><div class="panel-head"><h2>Intelligence sources</h2><span class="offline" id="intel-status">OFFLINE</span></div><div class="control-body"><p>OffSeq supplies observed trajectories; TTPSEC adds observed source-country pulses. Cloudflare supplies country heatmap data.</p><div class="source"><span>Cloudflare Radar</span><span id="radar-source">Awaiting snapshot</span></div><div class="source"><span>CISA KEV</span><span id="kev-side">No snapshot</span></div>
+                    <div class="intel-export-controls">
+
+                        <h3>Intelligence report</h3>
+
+                        <div class="intel-export-buttons">
+
+                            <button id="intel-export-txt"
+                                    type="button">
+                                Export TXT
+                            </button>
+
+                            <button id="intel-export-html"
+                                    type="button">
+                                Export HTML
+                            </button>
+
+                        </div>
+
+                        <span id="intel-export-status"
+                              class="subtle"
+                              role="status"></span>
+
+                    </div>
+</div></section>
+    </aside>
+    <section class="panel event-panel kev-panel" aria-label="CISA advisory intelligence">
+
+            <div class="panel-head">
+                <h2>CISA vulnerability intelligence</h2>
+                <span class="offline" id="kev-state">LOADING</span>
+            </div>
+
+            <p>
+                Official CISA KEV catalog statistics for defensive remediation.
+                Catalog entries are not live attacks or geographic observations.
+            </p>
+
+            <div class="sim-summary">
+                <div>
+                    <small>Catalog entries</small>
+                    <strong id="kev-total">—</strong>
+                </div>
+                <div>
+                    <small>Added in 30 days ending at release</small>
+                    <strong id="kev-recent">—</strong>
+                </div>
+                <div>
+                    <small>Catalog released</small>
+                    <strong id="kev-release">—</strong>
+                </div>
+            </div>
+
+            <div class="sim-geography">
+                <h3>Last snapshot retrieval</h3>
+
+        <p id="kev-fetched" class="subtle">Not available</p>
+
+        <div class="kev-health">
+            <div>
+                <small>Snapshot age</small>
+                <strong id="kev-age">Unavailable</strong>
+            </div>
+            <div>
+                <small>Last refresh attempt</small>
+                <strong id="kev-attempt">Not recorded</strong>
+            </div>
+            <div>
+                <small>Refresh result</small>
+                <strong id="kev-result">No refresh result yet</strong>
+            </div>
+        </div>
+
+            </div>
+
+            <div class="sim-heading">
+                <h3>Recent catalog addition dates</h3>
+                <small>Counts, not incidents</small>
+            </div>
+
+            <div id="kev-dates"></div>
+
+            <p>
+                <a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+                   target="_blank"
+                   rel="noopener noreferrer">
+                    Official CISA catalog and remediation guidance
+                </a>
+            </p>
+
+        </section>
+  </section>
+
+
+
+
+<section class="panel event-panel radar-panel"
+         id="radar-panel">
+
+    <div class="panel-head">
+        <h2>Cloudflare Radar intelligence</h2>
+        <span class="offline" id="radar-state">
+            AWAITING SNAPSHOT
+        </span>
+    </div>
+
+    <p>
+        Historical country-level distribution of reported
+        layer 7 mitigation activity. Values are shares of
+        the returned provider dataset, not individual attacks.
+        Unreported countries are not necessarily inactive.
+    </p>
+
+    <div class="sim-summary">
+
+        <div>
+            <small>Observation period</small>
+            <strong id="radar-period">Unavailable</strong>
+        </div>
+
+        <div>
+            <small>Provider dataset updated</small>
+            <strong id="radar-updated">Unavailable</strong>
+        </div>
+
+        <div>
+            <small>Snapshot retrieved</small>
+            <strong id="radar-retrieved">Unavailable</strong>
+        </div>
+
+    </div>
+
+    <div class="radar-section">
+        <button id="radar-refresh" type="button">
+            Reload Radar snapshot
+        </button>
+    </div>
+
+
+    <div class="radar-section">
+        <h3>Radar source health</h3>
+
+        <div class="sim-summary">
+            <div>
+                <small>Snapshot age</small>
+                <strong id="radar-age">Unavailable</strong>
+            </div>
+
+            <div>
+                <small>Last refresh attempt</small>
+                <strong id="radar-attempt">Awaiting refresh</strong>
+            </div>
+
+            <div>
+                <small>Refresh result</small>
+                <strong id="radar-result">Awaiting refresh</strong>
+            </div>
+        </div>
+
+        <p>
+            Automatic retrieval every 60 minutes while the local
+            server is running. Historical provider data, not a
+            live incident feed.
+        </p>
+    </div>
+</section>
+
+<section class="panel event-panel" id="activity-panel">
+
+    <div class="panel-head">
+        <h2>Global attack activity</h2>
+        <span class="subtle">24-HOUR PROVIDER WINDOW</span>
+    </div>
+
+    <div class="history-toolbar">
+        <button id="activity-reload" type="button">
+            Reload activity snapshots
+        </button>
+    </div>
+
+    <div class="history-grid">
+
+        <article class="history-card">
+
+            <h3>Layer 7 | HTTP mitigation activity</h3>
+
+            <p id="activity-layer7-status" class="subtle">
+                Awaiting provider measurements
+            </p>
+
+            <canvas id="activity-layer7-chart"
+                    aria-label="Hourly worldwide HTTP mitigation activity">
+            </canvas>
+
+            <p class="subtle">
+                Percentage of maximum activity in this reporting window.
+            </p>
+
+        </article>
+
+        <article class="history-card">
+
+            <h3>Layer 3/4 | Network attack traffic</h3>
+
+            <p id="activity-layer3-status" class="subtle">
+                Awaiting provider measurements
+            </p>
+
+            <canvas id="activity-layer3-chart"
+                    aria-label="Hourly worldwide network attack traffic">
+            </canvas>
+
+            <p class="subtle">
+                Percentage of maximum observed attack traffic
+                in this reporting window.
+            </p>
+
+        </article>
+
+    </div>
+
+    <p class="history-note subtle">
+        Source: Cloudflare Radar. CC BY-NC 4.0.
+        Hourly measurements, independently normalized.
+        Not absolute attack counts or individual incidents.
+        Local server checks for updated provider data every 15 minutes.
+        GitHub Pages can display published snapshots.
+    </p>
+
+</section>
+
+<section class="panel event-panel" id="intel-history-panel">
+
+    <div class="panel-head">
+
+        <h2>Historical intelligence</h2>
+
+        <span class="subtle" id="history-status">
+            AWAITING HISTORY
+        </span>
+
+    </div>
+
+    <div class="history-toolbar">
+
+        <label for="history-range">
+            History period
+        </label>
+
+        <select id="history-range">
+            <option value="1">Last 24 hours</option>
+            <option value="7" selected>Last 7 days</option>
+            <option value="30">Last 30 days</option>
+            <option value="90">Last 90 days</option>
+        </select>
+
+        <button id="history-reload" type="button">
+            Reload history
+        </button>
+
+    </div>
+
+    <div class="history-grid">
+
+        <article class="history-card">
+
+            <h3>Radar region coverage</h3>
+
+            <span id="history-radar-count"
+                  class="subtle">0 snapshots</span>
+
+            <canvas id="history-radar-chart"
+                    aria-label="Number of reported regions by retrieval time">
+            </canvas>
+
+            <p class="subtle">
+                Reported regions per retrieval.
+                Not attack volume.
+            </p>
+
+        </article>
+
+        <article class="history-card">
+
+            <h3>CISA catalog growth</h3>
+
+            <span id="history-kev-count"
+                  class="subtle">0 snapshots</span>
+
+            <canvas id="history-kev-chart"
+                    aria-label="CISA catalog entries by retrieval time">
+            </canvas>
+
+            <p class="subtle">
+                Total catalog entries at retrieval.
+            </p>
+
+        </article>
+
+
+    </div>
+
+    <p class="history-note subtle">
+        UTC timestamps. Collected snapshots only.
+        Repeated retrievals may contain unchanged data.
+        Local retention: 90 days, at most 2300 points per source.
+    </p>
+
+</section>
+
+
+
+
+
+<section class="panel event-panel" id="simulation-panel">
+        <div class="panel-head"><h2>Security event stream</h2><span class="mode"><i></i> SIMULATION</span></div><p>Demonstration telemetry is not live threat intelligence. Paths and markers are fictional illustrations, not detected attacks. Simulation events are generated locally and expire automatically.</p>
+        <div class="sim-summary">
+            <div>
+                <small>Fictional events this session</small>
+                <strong id="sim-total">0</strong>
+            </div>
+            <div>
+                <small>Active simulation events</small>
+                <strong id="sim-active">0</strong>
+            </div>
+            <div>
+                <small>Path display</small>
+                <strong id="sim-status">Starting</strong>
+            </div>
+        </div>
+
+        <div class="sim-geography">
+            <h3>Fictional destination quadrants</h3>
+            <div class="sim-quadrants">
+                <span>Northwest <strong id="sim-nw">0</strong></span>
+                <span>Northeast <strong id="sim-ne">0</strong></span>
+                <span>Southwest <strong id="sim-sw">0</strong></span>
+                <span>Southeast <strong id="sim-se">0</strong></span>
+            </div>
+        </div>
+
+        <div class="sim-heading">
+            <h3>Recent simulation events</h3>
+            <small>Latest 10 matching · session only</small>
+        </div>
+
+        <div id="sim-history" aria-label="Fictional event history"></div>
+
+        <div class="event"><span class="event-dot"></span><time>SESSION</time>
+        <span>Demonstration environment initialized</span><small>LOCAL UI STATUS</small></div></section>
+
+
+</main>
+<footer><span>BLUECORE TECH SECURITY</span><span>SEE. DETECT. DEFEND.</span><span>1.0.0</span></footer>
+<noscript>JavaScript is required to display the interactive globe.</noscript>
+<script src="js/radar-health.js" defer></script>
+<script src="js/intel-ticker.js" defer></script>
+<script src="js/intel-history.js" defer></script>
+
+<script src="js/activity-hud.js" defer></script>
+<script src="js/activity.js" defer></script>
+</body></html>
