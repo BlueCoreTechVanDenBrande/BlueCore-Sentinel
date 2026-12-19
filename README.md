@@ -7,6 +7,16 @@ Created by BlueCore Tech
 BlueCore Sentinel is an interactive cybersecurity visualization
 platform displaying observed threat intelligence on a 3D globe.
 
+## Screenshots
+
+### Interactive Threat Dashboard
+
+![BlueCore Sentinel Dashboard](screenshots/sentinel-dashboard.webp)
+
+### Fullscreen Security Operations Center
+
+![BlueCore Sentinel SOC Mode](screenshots/sentinel-soc.webp)
+
 ## Features
 
 - Interactive WebGL globe with country boundaries.
