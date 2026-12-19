@@ -11,11 +11,11 @@ platform displaying observed threat intelligence on a 3D globe.
 
 ### Interactive Threat Dashboard
 
-![BlueCore Sentinel Dashboard](screenshots/sentinel-dashboard.webp)
+![BlueCore Sentinel Dashboard](screenshots/sentinel-dashboard.png)
 
 ### Fullscreen Security Operations Center
 
-![BlueCore Sentinel SOC Mode](screenshots/sentinel-soc.webp)
+![BlueCore Sentinel SOC Mode](screenshots/sentinel-soc.png)
 
 ## Features
 
